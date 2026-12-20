@@ -844,3 +844,21 @@ test('prefers-reduced-motion и видимый фокус', async () => {
   assert.ok(focus.outlineOffset >= 2, `отступ обводки ${focus.outlineOffset}px`);
   assert.deepEqual(consoleErrors, []);
 });
+
+test('шапка: подпись «Кабинет покупателя» отцентрована по тексту логотипа', async () => {
+  await open('?state=matching', { width: 1440, height: 900 });
+  const m = await page.evaluate(() => {
+    const logo = document.querySelector('.brand__logo').getBoundingClientRect();
+    const subEl = document.querySelector('.brand__sub');
+    const sub = subEl.getBoundingClientRect();
+    // центр текста «ПЛАЗМА ОНЛАЙН» внутри логотипа 259x50 (строки 14..37 -> центр 25.5)
+    const textCenter = logo.top + (25.5 / 50) * logo.height;
+    return { delta: sub.top + sub.height / 2 - textCenter, text: subEl.textContent };
+  });
+  assert.equal(m.text, 'Кабинет покупателя');
+  assert.ok(
+    m.delta >= 1 && m.delta <= 4,
+    `подпись должна быть чуть ниже центра текста логотипа (сейчас ${m.delta.toFixed(1)}px)`,
+  );
+  assert.deepEqual(consoleErrors, []);
+});

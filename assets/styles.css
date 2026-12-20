@@ -161,6 +161,9 @@ button {
   font-size: 12px;
   color: var(--ink-muted);
   white-space: nowrap;
+  /* Оптический центр по тексту «ПЛАЗМА ОНЛАЙН» в логотипе (он ниже центра картинки) */
+  position: relative;
+  top: 3px;
 }
 
 .order-id {

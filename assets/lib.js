@@ -1,4 +1,4 @@
-// PLASMA — чистая логика (без DOM): деньги, статусы, демо-состояния.
+// PLASMA - чистая логика (без DOM): деньги, статусы, демо-состояния.
 // Импортируется и в браузере (assets/app.js), и в тестах (tests/*.test.mjs).
 
 export const DEFAULT_STATE = 'matching';
@@ -37,17 +37,17 @@ export const PROCESS_STEPS = [
 
 export const PROCESS_CODES = PROCESS_STEPS.map((s) => s.code);
 
-/** Отдельная шкала оплаты — не смешивается с обработкой заявки. */
+/** Отдельная шкала оплаты - не смешивается с обработкой заявки. */
 export const PAYMENT_STATES = {
   unpaid: {
     code: 'unpaid',
     title: 'Не оплачено',
-    note: 'Счёт предварительный — оплата не требуется, пока подбор не завершён.',
+    note: 'Счёт предварительный - оплата не требуется, пока подбор не завершён.',
   },
   awaiting: {
     code: 'awaiting',
     title: 'Ожидает оплаты',
-    note: 'Счёт готов — проверьте позиции и оплатите.',
+    note: 'Счёт готов - проверьте позиции и оплатите.',
   },
   paid: {
     code: 'paid',
@@ -65,14 +65,14 @@ export const DEMO_PENDING_FILL = {
   shippingEta: '2-3 рабочих дня после оплаты',
 };
 
-/** ?state= — только из белого списка, иначе дефолт. */
+/** ?state= - только из белого списка, иначе дефолт. */
 export function resolveState(raw) {
   return PROCESS_CODES.includes(raw) ? raw : DEFAULT_STATE;
 }
 
 /** Копейки (int) → строка в рублях. Никаких float в расчётах. */
 export function formatKopecks(kopecks, { exact = false } = {}) {
-  if (!Number.isInteger(kopecks)) return '—';
+  if (!Number.isInteger(kopecks)) return '-';
   const hasFraction = Math.abs(kopecks) % 100 !== 0;
   const digits = exact || hasFraction ? 2 : 0;
   return new Intl.NumberFormat('ru-RU', {
@@ -83,15 +83,15 @@ export function formatKopecks(kopecks, { exact = false } = {}) {
   }).format(kopecks / 100);
 }
 
-/** Количество с единицей измерения: «8 шт.», для некорректных данных — «—». */
+/** Количество с единицей измерения: «8 шт.», для некорректных данных - «-». */
 export function formatQuantity(quantity, unit) {
-  if (!Number.isInteger(quantity) || !unit) return '—';
+  if (!Number.isInteger(quantity) || !unit) return '-';
   return `${quantity} ${unit}`;
 }
 
-/** Цена/сумма позиции: всегда с копейками; null (pending) — «—», а не «0 ₽». */
+/** Цена/сумма позиции: всегда с копейками; null (pending) - «-», а не «0 ₽». */
 export function formatPrice(kopecks) {
-  return Number.isInteger(kopecks) ? formatKopecks(kopecks, { exact: true }) : '—';
+  return Number.isInteger(kopecks) ? formatKopecks(kopecks, { exact: true }) : '-';
 }
 
 /** Сводка подбора: «Подобрано 9 из 10 позиций». */
@@ -108,7 +108,7 @@ export function totalCaption(vm) {
 
 /** Пояснение к итогу: почему он предварительный или окончательный. */
 export function totalNote(vm) {
-  if (vm.state === 'received') return 'Подбор ещё не начат — итог появится после подбора позиций.';
+  if (vm.state === 'received') return 'Подбор ещё не начат - итог появится после подбора позиций.';
   if (vm.totalFinal) return `Итог окончательный по ${vm.totalCount} подобранным позициям.`;
   return `Предварительный итог по ${vm.processedCount} оценённым позициям. Изменится после подбора оставшейся позиции.`;
 }
@@ -121,12 +121,12 @@ export function invoiceButtonLabel(vm) {
 /** Пояснение для позиции без предложения поставщика. */
 export function pendingItemNote(state) {
   if (state === 'received') {
-    return 'Подбор ещё не начат — предложение появится после подбора позиций.';
+    return 'Подбор ещё не начат - предложение появится после подбора позиций.';
   }
   return 'Позиция не включена в итог и счёт. Менеджер подберёт товар и обновит предложение.';
 }
 
-/** Проверка формы данных заявки (граница доверия — статический JSON). */
+/** Проверка формы данных заявки (граница доверия - статический JSON). */
 export function validateOrder(order) {
   if (!order || typeof order !== 'object') throw new Error('Некорректный формат заявки');
   if (!Array.isArray(order.items)) throw new Error('В заявке нет списка позиций');
@@ -179,7 +179,7 @@ export function buildViewModel(order, rawState) {
   } else if (state === 'matching') {
     items = order.items;
   } else {
-    // offer_ready / paid: все позиции подобраны, 10-я — демо-данные (isDemo для пометки в UI).
+    // offer_ready / paid: все позиции подобраны, 10-я - демо-данные (isDemo для пометки в UI).
     items = order.items.map((item) =>
       item.status === 'pending'
         ? { ...item, ...DEMO_PENDING_FILL, status: 'matched', isDemo: true }

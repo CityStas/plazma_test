@@ -237,7 +237,7 @@ async function contrastReport(selectors) {
 
 test('загрузка: номер заявки, данные, консоль, только same-origin', async () => {
   await open();
-  assert.equal(await page.title(), 'Заявка №853933 — кабинет покупателя Плазма Онлайн');
+  assert.equal(await page.title(), 'Заявка №853933 - кабинет покупателя Плазма Онлайн');
   assert.equal(await page.locator('#order-number').textContent(), '№853933');
   assert.deepEqual(consoleErrors, []);
   assert.deepEqual(failedResponses, []);
@@ -430,7 +430,7 @@ test('matching: шапка, реквизиты, сводка 9 из 10, итог
       moneyExact(item.lineTotalKopecks),
       item.shippingEta,
     ]) {
-      assert.ok(t.includes(expected), `строка ${item.id}: нет «${expected}» — ${t}`);
+      assert.ok(t.includes(expected), `строка ${item.id}: нет «${expected}» - ${t}`);
     }
   }
 
@@ -443,9 +443,9 @@ test('matching: шапка, реквизиты, сводка 9 из 10, итог
   assert.ok(!pending.includes('₽'), `в pending-строке не должно быть цены: ${pending}`);
   assert.ok(!pending.includes('0 ₽'));
   assert.ok(!pending.includes('рабочих дн'));
-  assert.equal(clean(await page.locator('.item-row--pending .cell--price').innerText()), '—');
-  assert.equal(clean(await page.locator('.item-row--pending .cell--sum').innerText()), '—');
-  assert.equal(clean(await page.locator('.item-row--pending .cell--eta').innerText()), '—');
+  assert.equal(clean(await page.locator('.item-row--pending .cell--price').innerText()), '-');
+  assert.equal(clean(await page.locator('.item-row--pending .cell--sum').innerText()), '-');
+  assert.equal(clean(await page.locator('.item-row--pending .cell--eta').innerText()), '-');
 
   // Блок счёта
   const invoice = clean(await page.locator('#invoice-root').innerText());
@@ -458,7 +458,9 @@ test('matching: шапка, реквизиты, сводка 9 из 10, итог
 
   // Подвал
   const footer = clean(await page.locator('footer.site-footer').innerText());
-  assert.ok(footer.includes('Все реквизиты и документы учебные. Счёт не предназначен для оплаты.'));
+  assert.ok(footer.includes('Прототип кабинета покупателя'), footer);
+  assert.ok(!footer.includes('Все реквизиты'), footer);
+  assert.ok(!footer.includes('демо-данные'), footer);
 
   assert.deepEqual(consoleErrors, []);
   assert.deepEqual(failedResponses, []);
@@ -474,7 +476,7 @@ test('received: только исходные позиции, без цен/ит
     clean(await page.locator('#payer-root').innerText()).includes('ООО Учебный покупатель'),
   );
   assert.ok(
-    clean(await page.locator('footer.site-footer').innerText()).includes('Все реквизиты и документы учебные'),
+    clean(await page.locator('footer.site-footer').innerText()).includes('Прототип кабинета покупателя'),
   );
 
   // Сводка: 0 из 10, без сумм
@@ -531,7 +533,7 @@ test('offer_ready: 10 из 10, итог окончательный 136 746 ₽, 
     '2-3 рабочих дня после оплаты',
     'Демо',
   ]) {
-    assert.ok(row10.includes(s), `строка 10: нет «${s}» — ${row10}`);
+    assert.ok(row10.includes(s), `строка 10: нет «${s}» - ${row10}`);
   }
 
   assert.equal(clean(await page.locator('#invoice-download').innerText()), 'Скачать счёт (PDF)');
@@ -573,7 +575,7 @@ test('скачивание счёта: кнопки в шапке и в блок
   assert.deepEqual(consoleErrors, []);
 });
 
-test('мобильный 360px: позиции — карточки, длинные названия переносятся, без скролла и обрезки', async () => {
+test('мобильный 360px: позиции - карточки, длинные названия переносятся, без скролла и обрезки', async () => {
   await open('?state=matching', { width: 360, height: 800 });
   const m = await page.evaluate(() => {
     const rows = Array.from(document.querySelectorAll('.item-row')).map((tr) => {
@@ -637,7 +639,7 @@ test('мобильный 360px: все 4 состояния без горизо�
     }));
     const overflow = await collectOverflow();
     assert.equal(m.scrollW, m.clientW, `${state}: горизонтальный скролл`);
-    assert.deepEqual(overflow, [], `${state}: выход за экран — ${overflow.join(', ')}`);
+    assert.deepEqual(overflow, [], `${state}: выход за экран - ${overflow.join(', ')}`);
   }
   assert.deepEqual(consoleErrors, []);
 });
@@ -668,7 +670,7 @@ test('десктоп 1440px: контейнер по центру, реквиз�
   assert.equal(m.payer.top, m.summary.top, 'реквизиты и сводка в одной строке на десктопе');
   assert.ok(m.payer.left + m.payer.width < m.summary.left, 'сводка справа от реквизитов');
   assert.equal(m.tableDisplay, 'table');
-  assert.equal(m.segs, 10, 'прогресс — 10 сегментов по числу позиций');
+  assert.equal(m.segs, 10, 'прогресс - 10 сегментов по числу позиций');
   assert.equal(m.filled, 9, 'в matching заполнено 9 из 10 сегментов');
   assert.deepEqual(await collectOverflow(), []);
   assert.deepEqual(consoleErrors, []);
@@ -689,7 +691,7 @@ test('768px: все 4 состояния без скролла и выхода �
     });
     const overflow = await collectOverflow();
     assert.equal(m.scrollW, m.clientW, `${state}: горизонтальный скролл`);
-    assert.deepEqual(overflow, [], `${state}: выход за экран — ${overflow.join(', ')}`);
+    assert.deepEqual(overflow, [], `${state}: выход за экран - ${overflow.join(', ')}`);
     assert.equal(m.tableDisplay, 'block', `${state}: позиции карточками на 768`);
     assert.equal(m.stacked, true, `${state}: реквизиты и сводка друг под другом`);
   }

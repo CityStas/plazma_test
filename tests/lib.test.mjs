@@ -69,8 +69,8 @@ test('formatKopecks: рубли и копейки без float-ошибок', ()
   assert.equal(clean(formatKopecks(13178600)), '131 786 ₽');
   assert.equal(clean(formatKopecks(203800, { exact: true })), '2 038,00 ₽');
   assert.equal(clean(formatKopecks(90550)), '905,50 ₽');
-  assert.equal(formatKopecks(null), '—');
-  assert.equal(formatKopecks(13178600.5), '—');
+  assert.equal(formatKopecks(null), '-');
+  assert.equal(formatKopecks(13178600.5), '-');
 });
 
 test('resolveState: белый список, неизвестное → matching', () => {
@@ -177,12 +177,12 @@ test('неизвестное состояние не ломает модель',
 test('форматы позиций: количество с единицей, цена/сумма с копейками, pending ≠ 0 ₽', () => {
   assert.equal(formatQuantity(8, 'шт.'), '8 шт.');
   assert.equal(formatQuantity(4, 'шт.'), '4 шт.');
-  assert.equal(formatQuantity(null, 'шт.'), '—');
-  assert.equal(formatQuantity(1, ''), '—');
+  assert.equal(formatQuantity(null, 'шт.'), '-');
+  assert.equal(formatQuantity(1, ''), '-');
   assert.equal(clean(formatPrice(203800)), '2 038,00 ₽');
   assert.equal(clean(formatPrice(1630400)), '16 304,00 ₽');
-  assert.equal(formatPrice(null), '—');
-  assert.equal(formatPrice(undefined), '—');
+  assert.equal(formatPrice(null), '-');
+  assert.equal(formatPrice(undefined), '-');
 });
 
 test('сводка подбора: «Подобрано 9 из 10 позиций»', () => {
@@ -218,7 +218,7 @@ test('итог: подпись, пояснение и подпись кнопк�
 test('pending-пояснение: в matching про итог и счёт, в received про начало подбора', () => {
   assert.equal(
     pendingItemNote('received'),
-    'Подбор ещё не начат — предложение появится после подбора позиций.',
+    'Подбор ещё не начат - предложение появится после подбора позиций.',
   );
   assert.equal(
     pendingItemNote('matching'),

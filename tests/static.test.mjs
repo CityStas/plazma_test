@@ -44,11 +44,24 @@ test('index.html: язык, viewport, модуль, контейнеры бло�
   }
 });
 
-test('index.html: подвал с дисклеймером, нет захардкоженных сумм и товаров', () => {
+test('без длинных тире в разметке и скриптах; подпись в шапке «Кабинет покупателя»', () => {
+  for (const [name, src] of [['index.html', html], ['app.js', app], ['lib.js', lib], ['styles.css', css]]) {
+    assert.ok(!src.includes('\u2014'), `${name}: длинное тире (-)`);
+    assert.ok(!src.includes('\u2013'), `${name}: среднее тире (–)`);
+  }
+  assert.match(html, /<span class="brand__sub">Кабинет покупателя<\/span>/);
+});
+
+test('index.html: подвал - только «Прототип кабинета покупателя», без дисклеймера и «демо-данные»', () => {
   assert.ok(
-    html.includes('Все реквизиты и документы учебные. Счёт не предназначен для оплаты.'),
-    'в подвале нет дисклеймера',
+    html.includes('Прототип кабинета покупателя'),
+    'в подвале нет подписи «Прототип кабинета покупателя»',
   );
+  assert.ok(
+    !html.includes('Все реквизиты и документы учебные'),
+    'в подвале остался дисклеймер',
+  );
+  assert.ok(!html.includes('демо-данные'), 'в подвале остались «демо-данные»');
   assert.doesNotMatch(html, /131\s*786/);
   assert.doesNotMatch(html, /13178600/);
   assert.doesNotMatch(html, /2\s*038/);
@@ -88,7 +101,7 @@ test('styles.css: без градиентов, transition: all и анимаци
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
 });
 
-test('invoice-demo.pdf — настоящий PDF и не содержит активного контента', () => {
+test('invoice-demo.pdf - настоящий PDF и не содержит активного контента', () => {
   const pdf = readFileSync(fileURLToPath(new URL('invoice-demo.pdf', root)));
   assert.equal(pdf.subarray(0, 5).toString('latin1'), '%PDF-');
   for (const marker of ['/JavaScript', '/JS', '/OpenAction', '/Launch', '/EmbeddedFile', '/URI']) {

@@ -1,4 +1,4 @@
-// PLASMA — кабинет покупателя. Точка входа, загрузка данных, рендер блоков.
+// PLASMA - кабинет покупателя. Точка входа, загрузка данных, рендер блоков.
 // Правило безопасности: данные в DOM попадают только через textContent/createElement.
 
 import {
@@ -18,7 +18,7 @@ import {
 
 const DATA_URL = 'data/order.json';
 
-/** Безопасное создание элемента: текст — только текстовыми узлами. */
+/** Безопасное создание элемента: текст - только текстовыми узлами. */
 export function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
@@ -366,7 +366,7 @@ function renderMatchedRow(item) {
     cell('cell--qty', 'Кол-во', formatQuantity(item.quantity, item.unit)),
     cell('cell--price', 'Цена', formatPrice(item.unitPriceKopecks)),
     cell('cell--sum', 'Сумма', formatPrice(item.lineTotalKopecks)),
-    cell('cell--eta', 'Срок', item.shippingEta || '—'),
+    cell('cell--eta', 'Срок', item.shippingEta || '-'),
   );
 }
 
@@ -400,7 +400,7 @@ function renderPendingRow(item, state) {
     cell('cell--qty', 'Кол-во', formatQuantity(item.quantity, item.unit)),
     cell('cell--price cell--empty', 'Цена', formatPrice(item.unitPriceKopecks)),
     cell('cell--sum cell--empty', 'Сумма', formatPrice(item.lineTotalKopecks)),
-    cell('cell--eta cell--empty', 'Срок', item.shippingEta || '—'),
+    cell('cell--eta cell--empty', 'Срок', item.shippingEta || '-'),
   );
 }
 

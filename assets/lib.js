@@ -3,7 +3,7 @@
 
 export const DEFAULT_STATE = 'matching';
 
-/** Шкала обработки заявки (глазами покупателя). */
+/** Шкала обработки заявки (глазами покупателя) - полный жизненный цикл. */
 export const PROCESS_STEPS = [
   {
     code: 'received',
@@ -37,6 +37,19 @@ export const PROCESS_STEPS = [
 
 export const PROCESS_CODES = PROCESS_STEPS.map((s) => s.code);
 
+/**
+ * Демо-состояния переключателя. Только те, что не выходят за данные учебной заявки
+ * (9 из 10 подобраны, итог 131 786 ₽): offer_ready/paid в демо не показываем,
+ * чтобы не выдумывать цену 10-й позиции и не спорить с учебным PDF.
+ */
+export const DEMO_STATES = [
+  { code: 'received', label: 'Получена' },
+  { code: 'matching', label: 'Подбор' },
+  { code: 'clarification', label: 'Нужно действие' },
+];
+
+export const DEMO_CODES = DEMO_STATES.map((s) => s.code);
+
 /** Отдельная шкала оплаты - не смешивается с обработкой заявки. */
 export const PAYMENT_STATES = {
   unpaid: {
@@ -56,18 +69,9 @@ export const PAYMENT_STATES = {
   },
 };
 
-/** Демо-данные для 10-й позиции в состояниях offer_ready/paid (явно помечаются в UI). */
-export const DEMO_PENDING_FILL = {
-  supplierName: 'Тройник ПВХ для наружной канализации DN160/110, 45°',
-  supplierSku: 'DEMO-010',
-  unitPriceKopecks: 124000,
-  lineTotalKopecks: 496000,
-  shippingEta: '2-3 рабочих дня после оплаты',
-};
-
-/** ?state= - только из белого списка, иначе дефолт. */
+/** ?state= - только из белого списка демо-состояний, иначе дефолт. */
 export function resolveState(raw) {
-  return PROCESS_CODES.includes(raw) ? raw : DEFAULT_STATE;
+  return DEMO_CODES.includes(raw) ? raw : DEFAULT_STATE;
 }
 
 /** Копейки (int) → строка в рублях. Никаких float в расчётах. */
@@ -100,22 +104,21 @@ export function selectionSummary(processedCount, totalCount) {
   return `Подобрано ${processedCount} из ${totalCount} ${noun}`;
 }
 
-/** Подпись итога: предварительный / окончательный / не рассчитан. */
+/** Подпись итога: предварительный / не рассчитан. */
 export function totalCaption(vm) {
   if (vm.state === 'received') return 'Итог не рассчитан';
-  return vm.totalFinal ? 'Итог окончательный' : 'Предварительный итог';
+  return 'Предварительный итог';
 }
 
-/** Пояснение к итогу: почему он предварительный или окончательный. */
+/** Пояснение к итогу: почему он предварительный. */
 export function totalNote(vm) {
   if (vm.state === 'received') return 'Подбор ещё не начат - итог появится после подбора позиций.';
-  if (vm.totalFinal) return `Итог окончательный по ${vm.totalCount} подобранным позициям.`;
   return `Предварительный итог по ${vm.processedCount} оценённым позициям. Изменится после подбора оставшейся позиции.`;
 }
 
-/** Подпись кнопки счёта: в matching счёт предварительный. */
-export function invoiceButtonLabel(vm) {
-  return vm.totalFinal ? 'Скачать счёт (PDF)' : 'Скачать предварительный счёт (PDF)';
+/** Подпись кнопки счёта: счёт всегда предварительный (подбор не завершён). */
+export function invoiceButtonLabel() {
+  return 'Скачать предварительный счёт (PDF)';
 }
 
 /** Пояснение для позиции без предложения поставщика. */
@@ -123,7 +126,10 @@ export function pendingItemNote(state) {
   if (state === 'received') {
     return 'Подбор ещё не начат - предложение появится после подбора позиций.';
   }
-  return 'Позиция не включена в итог и счёт. Менеджер подберёт товар и обновит предложение.';
+  if (state === 'clarification') {
+    return 'Позиция не включена в итог и счёт. Нужно ваше подтверждение: можно ли подобрать аналог. После подбора итоговая сумма изменится.';
+  }
+  return 'Позиция не включена в итог и счёт. Менеджер подберёт товар и обновит предложение - итоговая сумма изменится после подбора этой позиции.';
 }
 
 /** Проверка формы данных заявки (граница доверия - статический JSON). */
@@ -156,11 +162,9 @@ export function computeTotals(items) {
 /** Модель экрана для выбранного демо-состояния. */
 export function buildViewModel(order, rawState) {
   const state = resolveState(rawState);
-  const stepIndex = PROCESS_CODES.indexOf(state);
-  const current = PROCESS_STEPS[stepIndex];
+  const stepIndex = state === 'received' ? 0 : 1;
 
   let items;
-  let isDemoData = false;
 
   if (state === 'received') {
     // Подбор ещё не начат: показываем только исходные позиции заявки.
@@ -176,22 +180,32 @@ export function buildViewModel(order, rawState) {
       shippingEta: null,
       status: 'pending',
     }));
-  } else if (state === 'matching') {
-    items = order.items;
   } else {
-    // offer_ready / paid: все позиции подобраны, 10-я - демо-данные (isDemo для пометки в UI).
-    items = order.items.map((item) =>
-      item.status === 'pending'
-        ? { ...item, ...DEMO_PENDING_FILL, status: 'matched', isDemo: true }
-        : item,
-    );
-    isDemoData = true;
+    // matching / clarification: данные учебной заявки как есть (9 из 10, pending не в итоге).
+    items = order.items;
   }
 
   const totals = computeTotals(items);
-  const totalFinal = state === 'offer_ready' || state === 'paid';
 
-  const paymentCode = state === 'offer_ready' ? 'awaiting' : state === 'paid' ? 'paid' : 'unpaid';
+  let current = PROCESS_STEPS[stepIndex];
+  if (state === 'clarification') {
+    const pending = items.find((item) => item.status === 'pending');
+    const pendingId = pending ? pending.id : null;
+    current = {
+      code: 'clarification',
+      title: 'Нужно ваше подтверждение',
+      summary: `Подбираем товары: ${totals.processedCount} из ${totals.totalCount} позиций подобраны, по одной позиции нужно ваше подтверждение.`,
+      next: 'После вашего подтверждения подберём аналог и пришлём готовое предложение и счёт.',
+      action: pendingId
+        ? `Подтвердите, пожалуйста, что по позиции ${pendingId} можно подобрать аналог.`
+        : 'Проверьте позиции заявки и подтвердите подбор аналога.',
+    };
+  }
+
+  const payment =
+    state === 'received'
+      ? { ...PAYMENT_STATES.unpaid, note: 'Счёт ещё не сформирован - оплата не требуется.' }
+      : PAYMENT_STATES[order.paymentStatus] || PAYMENT_STATES.unpaid;
 
   return {
     state,
@@ -201,11 +215,9 @@ export function buildViewModel(order, rawState) {
       status: index < stepIndex ? 'done' : index === stepIndex ? 'current' : 'todo',
     })),
     current,
-    payment: PAYMENT_STATES[paymentCode],
+    payment,
     items,
     ...totals,
-    totalFinal,
-    isDemoData,
     invoiceAvailable: state !== 'received',
     invoice: {
       number: order.invoice.number,

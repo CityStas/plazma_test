@@ -2,7 +2,7 @@
 // Правило безопасности: данные в DOM попадают только через textContent/createElement.
 
 import {
-  PROCESS_STEPS,
+  DEMO_STATES,
   resolveState,
   formatKopecks,
   formatQuantity,
@@ -55,13 +55,6 @@ function showError(message) {
 
 /* ---------- Демо-состояние ---------- */
 
-const STATE_LABELS = {
-  received: 'Получена',
-  matching: 'Подбор',
-  offer_ready: 'Предложение готово',
-  paid: 'Оплачено',
-};
-
 function readStateFromUrl() {
   return resolveState(new URLSearchParams(window.location.search).get('state'));
 }
@@ -82,13 +75,13 @@ function renderDemoSwitcher(vm, onSelect) {
     h(
       'div',
       { class: 'demo__options', role: 'group', 'aria-label': 'Состояние заявки' },
-      PROCESS_STEPS.map((step) =>
+      DEMO_STATES.map((item) =>
         h('button', {
           type: 'button',
           class: 'demo__btn',
-          'aria-pressed': String(step.code === vm.state),
-          text: STATE_LABELS[step.code],
-          onClick: () => onSelect(step.code),
+          'aria-pressed': String(item.code === vm.state),
+          text: item.label,
+          onClick: () => onSelect(item.code),
         }),
       ),
     ),
@@ -256,7 +249,7 @@ function renderSummary(vm) {
   if (!root) return;
   const pct =
     vm.totalCount > 0 ? Math.round((vm.processedCount / vm.totalCount) * 100) : 0;
-  const totalModifier = vm.state === 'received' ? 'empty' : vm.totalFinal ? 'final' : 'preliminary';
+  const totalModifier = vm.state === 'received' ? 'empty' : 'preliminary';
   // Сегментированный прогресс: один сегмент = одна позиция заявки (9 из 10 видно сразу).
   const segments = Array.from({ length: vm.totalCount }, (_, index) =>
     h('span', {
@@ -273,9 +266,6 @@ function renderSummary(vm) {
         'div',
         { class: 'card__head' },
         h('h2', { class: 'card__title', text: 'Подбор и итог' }),
-        vm.isDemoData
-          ? h('span', { class: 'chip chip--demo', text: 'Демо-данные состояния' })
-          : null,
       ),
       h(
         'div',
@@ -358,7 +348,6 @@ function renderMatchedRow(item) {
           { class: 'item-pair__row item-pair__row--supplier' },
           h('span', { class: 'item-tag item-tag--supplier', text: 'Подобрано' }),
           h('span', { class: 'item-supplier', text: item.supplierName }),
-          item.isDemo ? h('span', { class: 'chip chip--demo chip--xs', text: 'Демо' }) : null,
           h('span', { class: 'item-sku', text: `Арт. ${item.supplierSku}` }),
         ),
       ),
@@ -481,13 +470,10 @@ function renderInvoice(vm) {
           id: 'invoice-empty',
           text: 'Счёт ещё не сформирован. Он появится после подбора позиций.',
         }),
-        inv.note ? h('p', { class: 'invoice-note', text: inv.note }) : null,
       ),
     );
     return;
   }
-
-  const paymentText = vm.payment.code === 'paid' ? 'Оплачено (учебный)' : vm.payment.title;
 
   root.replaceChildren(
     h(
@@ -512,16 +498,9 @@ function renderInvoice(vm) {
             h('span', { class: 'invoice-payment__label', text: 'Статус оплаты:' }),
             h('span', {
               class: `chip chip--pay-${vm.payment.code}`,
-              text: paymentText,
+              text: vm.payment.title,
             }),
           ),
-          h('p', { class: 'invoice-note', text: inv.note }),
-          vm.isDemoData
-            ? h('p', {
-                class: 'invoice-demo-note',
-                text: 'Демо-режим: PDF-файл учебный и не меняется при переключении состояний.',
-              })
-            : null,
         ),
         h(
           'div',

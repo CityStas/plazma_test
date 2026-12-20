@@ -275,23 +275,14 @@ test('клики по демо-состояниям меняют шаг, опл�
   assert.equal(s.search, '?state=received');
   assert.deepEqual(s.pressed, ['Получена']);
 
-  await page.getByRole('button', { name: 'Предложение готово', exact: true }).click();
+  await page.getByRole('button', { name: 'Нужно действие', exact: true }).click();
   s = await stateInfo();
-  assert.equal(s.state, 'offer_ready');
-  assert.equal(s.currentStep, 'Предложение готово');
-  assert.equal(s.payment, 'Ожидает оплаты');
-  assert.equal(s.action, 'Проверьте позиции и оплатите счёт.');
-  assert.equal(s.search, '?state=offer_ready');
-  assert.deepEqual(s.pressed, ['Предложение готово']);
-
-  await page.getByRole('button', { name: 'Оплачено', exact: true }).click();
-  s = await stateInfo();
-  assert.equal(s.state, 'paid');
-  assert.equal(s.currentStep, 'Оплачено, готовим к отгрузке');
-  assert.equal(s.payment, 'Оплачено');
-  assert.equal(s.action, null);
-  assert.equal(s.search, '?state=paid');
-  assert.deepEqual(s.pressed, ['Оплачено']);
+  assert.equal(s.state, 'clarification');
+  assert.equal(s.currentStep, 'Подбираем товары');
+  assert.equal(s.payment, 'Не оплачено');
+  assert.equal(s.action, 'Подтвердите, пожалуйста, что по позиции 10 можно подобрать аналог.');
+  assert.equal(s.search, '?state=clarification');
+  assert.deepEqual(s.pressed, ['Нужно действие']);
 
   await page.getByRole('button', { name: 'Подбор', exact: true }).click();
   s = await stateInfo();
@@ -300,19 +291,26 @@ test('клики по демо-состояниям меняют шаг, опл�
   assert.deepEqual(consoleErrors, []);
 });
 
-test('deep-link ?state=offer_ready и мусорный state → matching', async () => {
+test('deep-link ?state=clarification и мусорный/неизвестный state → matching', async () => {
+  await open('?state=clarification');
+  let s = await stateInfo();
+  assert.equal(s.state, 'clarification');
+  assert.equal(s.currentStep, 'Подбираем товары');
+  assert.equal(clean(await page.locator('#header-status').innerText()), 'Нужно ваше подтверждение');
+
   await open('?state=offer_ready');
-  assert.equal((await stateInfo()).state, 'offer_ready');
-  assert.equal((await stateInfo()).payment, 'Ожидает оплаты');
+  s = await stateInfo();
+  assert.equal(s.state, 'matching');
+  assert.equal(s.payment, 'Не оплачено');
 
   await open('?state=%3Cscript%3Ealert(1)%3C%2Fscript%3E');
-  const s = await stateInfo();
+  s = await stateInfo();
   assert.equal(s.state, 'matching');
   assert.equal(s.payment, 'Не оплачено');
   assert.deepEqual(consoleErrors, []);
 });
 
-test('мобильный 360px: нет горизонтального скролла, всё выровнено, кнопки 2×2 равные', async () => {
+test('мобильный 360px: нет горизонтального скролла, всё выровнено, кнопки в ряд равные', async () => {
   await open('?state=matching', { width: 360, height: 800 });
   const m = await page.evaluate(() => {
     const btns = Array.from(document.querySelectorAll('.demo__btn')).map((b) => {
@@ -339,10 +337,10 @@ test('мобильный 360px: нет горизонтального скрол
   assert.equal(m.scrollW, m.clientW);
   assert.equal(m.overflow.length, 0, `выходят за экран: ${m.overflow.join(', ')}`);
   assert.deepEqual(new Set(m.lefts).size, 1, 'все блоки по одной левой линии');
-  assert.equal(m.btns.length, 4);
+  assert.equal(m.btns.length, 3);
   assert.equal(new Set(m.btns.map((b) => b.w)).size, 1, 'кнопки одинаковой ширины');
   assert.equal(new Set(m.btns.map((b) => b.h)).size, 1, 'кнопки одинаковой высоты');
-  assert.equal(new Set(m.btns.map((b) => b.top)).size, 2, 'сетка 2×2');
+  assert.equal(new Set(m.btns.map((b) => b.top)).size, 1, 'кнопки в один ряд');
   assert.deepEqual(consoleErrors, []);
 });
 
@@ -440,6 +438,7 @@ test('matching: шапка, реквизиты, сводка 9 из 10, итог
   assert.ok(pending.includes('Ожидает подбора'), pending);
   assert.ok(pending.includes('4 шт.'), pending);
   assert.ok(pending.includes('не включена в итог и счёт'), pending);
+  assert.ok(pending.includes('итоговая сумма изменится после подбора этой позиции'), pending);
   assert.ok(!pending.includes('₽'), `в pending-строке не должно быть цены: ${pending}`);
   assert.ok(!pending.includes('0 ₽'));
   assert.ok(!pending.includes('рабочих дн'));
@@ -450,7 +449,8 @@ test('matching: шапка, реквизиты, сводка 9 из 10, итог
   // Блок счёта
   const invoice = clean(await page.locator('#invoice-root').innerText());
   assert.ok(invoice.includes('DEMO-853933'), invoice);
-  assert.ok(invoice.includes('Учебный счёт. Не для реальных платежей.'), invoice);
+  assert.ok(invoice.includes('Учебный счёт'), invoice);
+  assert.ok(!invoice.includes('Не для реальных платежей'), invoice);
   const invLink = page.locator('#invoice-download');
   assert.equal(await invLink.getAttribute('href'), 'invoice-demo.pdf');
   assert.equal(await invLink.getAttribute('download'), 'invoice-demo.pdf');
@@ -507,54 +507,64 @@ test('received: только исходные позиции, без цен/ит
   assert.deepEqual(failedResponses, []);
 });
 
-test('offer_ready: 10 из 10, итог окончательный 136 746 ₽, демо-позиция 10, счёт финальный', async () => {
-  await open('?state=offer_ready');
-  assert.equal(clean(await page.locator('#header-status').innerText()), 'Предложение готово');
+test('clarification: те же 9 из 10 и 131 786 ₽, плашка действия, счёт предварительный', async () => {
+  await open('?state=clarification');
+  assert.equal(clean(await page.locator('#header-status').innerText()), 'Нужно ваше подтверждение');
 
   const summary = clean(await page.locator('#summary-root').innerText());
-  assert.ok(summary.includes('Подобрано 10 из 10 позиций'), summary);
-  assert.ok(summary.includes('136 746 ₽'), summary);
-  assert.ok(summary.includes('Итог окончательный'), summary);
-  assert.ok(summary.includes('Демо-данные состояния'), summary);
-  assert.ok(!summary.toLowerCase().includes('предварительн'), summary);
-  assert.equal(clean(await page.locator('#total-value').innerText()), '136 746 ₽');
+  assert.ok(summary.includes('Подобрано 9 из 10 позиций'), summary);
+  assert.ok(summary.includes('131 786 ₽'), summary);
+  assert.ok(summary.includes('Предварительный итог'), summary);
+  assert.ok(!summary.includes('Итог окончательный'), summary);
+  assert.equal(clean(await page.locator('#total-value').innerText()), '131 786 ₽');
 
-  assert.equal(await page.locator('.item-row--matched').count(), 10);
-  assert.equal(await page.locator('.item-row--pending').count(), 0);
+  // Плашка действия покупателя
+  assert.equal(
+    clean(await page.locator('.action__label').innerText()),
+    'Требуется ваше действие',
+  );
+  assert.equal(
+    clean(await page.locator('.action__text').innerText()),
+    'Подтвердите, пожалуйста, что по позиции 10 можно подобрать аналог.',
+  );
 
-  const row10 = clean(await page.locator('.item-row[data-item-id="10"]').innerText());
-  for (const s of [
-    'Тройник DN160/110 45°',
-    'Тройник ПВХ для наружной канализации DN160/110, 45°',
-    'DEMO-010',
-    '4 шт.',
-    '1 240,00 ₽',
-    '4 960,00 ₽',
-    '2-3 рабочих дня после оплаты',
-    'Демо',
-  ]) {
-    assert.ok(row10.includes(s), `строка 10: нет «${s}» - ${row10}`);
-  }
+  // Позиции: 9 подобранных + 1 pending с пояснением про подтверждение
+  assert.equal(await page.locator('.item-row--matched').count(), 9);
+  assert.equal(await page.locator('.item-row--pending').count(), 1);
+  const pending = clean(await page.locator('.item-row--pending').innerText());
+  assert.ok(pending.includes('Ожидает подбора'), pending);
+  assert.ok(pending.includes('можно ли подобрать аналог'), pending);
+  assert.ok(pending.includes('итоговая сумма изменится'), pending);
+  assert.ok(!pending.includes('₽'), pending);
 
-  assert.equal(clean(await page.locator('#invoice-download').innerText()), 'Скачать счёт (PDF)');
+  // Счёт тот же предварительный, без демо-пометок
+  assert.equal(
+    clean(await page.locator('#invoice-download').innerText()),
+    'Скачать предварительный счёт (PDF)',
+  );
+  const invoice = clean(await page.locator('#invoice-root').innerText());
+  assert.ok(invoice.includes('DEMO-853933'), invoice);
+  assert.ok(invoice.includes('Не оплачено'), invoice);
   assert.deepEqual(consoleErrors, []);
   assert.deepEqual(failedResponses, []);
 });
 
-test('paid: оплачено, итог окончательный, счёт помечен как оплаченный (учебный)', async () => {
-  await open('?state=paid');
-  assert.equal(clean(await page.locator('#header-status').innerText()), 'Оплачено, готовим к отгрузке');
-
-  const summary = clean(await page.locator('#summary-root').innerText());
-  assert.ok(summary.includes('Подобрано 10 из 10 позиций'), summary);
-  assert.ok(summary.includes('136 746 ₽'), summary);
-  assert.ok(summary.includes('Итог окончательный'), summary);
-
-  const invoice = clean(await page.locator('#invoice-root').innerText());
-  assert.ok(invoice.includes('DEMO-853933'), invoice);
-  assert.ok(invoice.includes('Оплачено (учебный)'), invoice);
-  assert.equal(await page.locator('#invoice-download').count(), 1);
+test('во всех демо-состояниях нет выдуманных сумм, демо-позиций и статуса «Оплачено»', async () => {
+  for (const state of ['received', 'matching', 'clarification']) {
+    await open(`?state=${state}`);
+    const body = clean(await page.locator('body').innerText());
+    for (const forbidden of ['136 746', '4 960', 'Демо-данные', 'DEMO-010', 'Итог окончательный']) {
+      assert.ok(!body.includes(forbidden), `${state}: найдено «${forbidden}»`);
+    }
+    assert.ok(!body.includes('Оплачено (учебный)'), `${state}: счёт не должен быть помечен оплаченным`);
+    assert.equal(clean(await page.locator('.payment__badge').innerText()), 'Не оплачено');
+    assert.ok(
+      body.includes('131 786 ₽') || state === 'received',
+      `${state}: итог должен быть 131 786 ₽ или не рассчитан`,
+    );
+  }
   assert.deepEqual(consoleErrors, []);
+  assert.deepEqual(failedResponses, []);
 });
 
 test('скачивание счёта: кнопки в шапке и в блоке счёта отдают invoice-demo.pdf', async () => {
@@ -630,8 +640,8 @@ test('мобильный 360px: позиции - карточки, длинны�
   assert.deepEqual(consoleErrors, []);
 });
 
-test('мобильный 360px: все 4 состояния без горизонтального скролла и выхода за экран', async () => {
-  for (const state of ['received', 'matching', 'offer_ready', 'paid']) {
+test('мобильный 360px: все 3 состояния без горизонтального скролла и выхода за экран', async () => {
+  for (const state of ['received', 'matching', 'clarification']) {
     await open(`?state=${state}`, { width: 360, height: 800 });
     const m = await page.evaluate(() => ({
       scrollW: document.documentElement.scrollWidth,
@@ -676,8 +686,8 @@ test('десктоп 1440px: контейнер по центру, реквиз�
   assert.deepEqual(consoleErrors, []);
 });
 
-test('768px: все 4 состояния без скролла и выхода за экран, позиции карточками', async () => {
-  for (const state of ['received', 'matching', 'offer_ready', 'paid']) {
+test('768px: все 3 состояния без скролла и выхода за экран, позиции карточками', async () => {
+  for (const state of ['received', 'matching', 'clarification']) {
     await open(`?state=${state}`, { width: 768, height: 1024 });
     const m = await page.evaluate(() => {
       const payer = document.querySelector('#payer-root').getBoundingClientRect();
@@ -734,7 +744,7 @@ test('типографика и форма: без CAPS-лейблов, чипы
   assert.deepEqual(consoleErrors, []);
 });
 
-test('контраст текста ≥ 4.5:1 на ключевых элементах (matching, offer_ready)', async () => {
+test('контраст текста ≥ 4.5:1 на ключевых элементах (matching, clarification)', async () => {
   await open('?state=matching');
   const selectors = [
     '.order-id__label',
@@ -762,7 +772,6 @@ test('контраст текста ≥ 4.5:1 на ключевых элемен
     '.item-pending-note',
     '.chip--pending',
     '.chip--pay-unpaid',
-    '.invoice-note',
     '.invoice-file',
     '.btn--primary',
     '.site-footer__meta',
@@ -773,16 +782,15 @@ test('контраст текста ≥ 4.5:1 на ключевых элемен
     assert.ok(r.ratio >= min, `${r.sel}: контраст ${r.ratio} < ${min} («${r.text}»)`);
   }
 
-  await open('?state=offer_ready');
-  const offerSelectors = [
+  await open('?state=clarification');
+  const clarificationSelectors = [
     '.action__label',
     '.action__text',
-    '.status-badge--offer_ready',
-    '.payment--awaiting .payment__badge',
-    '.chip--pay-awaiting',
-    '.chip--demo',
+    '.status-badge--clarification',
+    '.payment--unpaid .payment__badge',
+    '.chip--pay-unpaid',
   ];
-  for (const r of await contrastReport(offerSelectors)) {
+  for (const r of await contrastReport(clarificationSelectors)) {
     assert.ok(!r.missing, `нет элемента ${r.sel}`);
     const min = r.large ? 3 : 4.5;
     assert.ok(r.ratio >= min, `${r.sel}: контраст ${r.ratio} < ${min} («${r.text}»)`);
@@ -790,8 +798,8 @@ test('контраст текста ≥ 4.5:1 на ключевых элемен
   assert.deepEqual(consoleErrors, []);
 });
 
-test('сегменты прогресса по состояниям: 0 / 9 / 10 / 10 заполнено', async () => {
-  const expected = { received: 0, matching: 9, offer_ready: 10, paid: 10 };
+test('сегменты прогресса по состояниям: 0 / 9 / 9 заполнено', async () => {
+  const expected = { received: 0, matching: 9, clarification: 9 };
   for (const [state, filled] of Object.entries(expected)) {
     await open(`?state=${state}`);
     const m = await page.evaluate(() => ({

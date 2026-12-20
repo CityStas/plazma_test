@@ -8,7 +8,8 @@ import {
   PROCESS_STEPS,
   PAYMENT_STATES,
   DEFAULT_STATE,
-  DEMO_PENDING_FILL,
+  DEMO_STATES,
+  DEMO_CODES,
   resolveState,
   formatKopecks,
   formatQuantity,
@@ -73,11 +74,16 @@ test('formatKopecks: рубли и копейки без float-ошибок', ()
   assert.equal(formatKopecks(13178600.5), '-');
 });
 
-test('resolveState: белый список, неизвестное → matching', () => {
-  assert.equal(resolveState('received'), 'received');
-  assert.equal(resolveState('matching'), 'matching');
-  assert.equal(resolveState('offer_ready'), 'offer_ready');
-  assert.equal(resolveState('paid'), 'paid');
+test('resolveState: белый список демо-состояний, неизвестное → matching', () => {
+  assert.deepEqual(DEMO_CODES, ['received', 'matching', 'clarification']);
+  assert.equal(DEMO_STATES.length, 3);
+  for (const { code, label } of DEMO_STATES) {
+    assert.ok(label, `подпись ${code}`);
+    assert.equal(resolveState(code), code);
+  }
+  // состояния вне данных учебной заявки в демо не показываем
+  assert.equal(resolveState('offer_ready'), DEFAULT_STATE);
+  assert.equal(resolveState('paid'), DEFAULT_STATE);
   assert.equal(resolveState('hacked'), DEFAULT_STATE);
   assert.equal(resolveState('<script>'), DEFAULT_STATE);
   assert.equal(resolveState(null), DEFAULT_STATE);
@@ -90,7 +96,7 @@ test('шкала обработки: 4 шага, линейный порядок
   for (const step of PROCESS_STEPS) {
     assert.ok(step.title && step.summary && step.next, `поля шага ${step.code}`);
   }
-  // действие покупателя требуется только в offer_ready
+  // в шкале обработки действие покупателя предусмотрено на шаге offer_ready
   assert.deepEqual(
     PROCESS_STEPS.filter((s) => s.action).map((s) => s.code),
     ['offer_ready'],
@@ -105,7 +111,6 @@ test('состояние received: 0 из 10, без цен, счёт недос
   assert.equal(vm.processedCount, 0);
   assert.equal(vm.totalCount, 10);
   assert.equal(vm.totalKopecks, 0);
-  assert.equal(vm.totalFinal, false);
   assert.equal(vm.invoiceAvailable, false);
   assert.equal(vm.payment.code, 'unpaid');
   assert.ok(vm.items.every((i) => i.status === 'pending' && i.unitPriceKopecks === null));
@@ -120,8 +125,6 @@ test('состояние matching (дефолт): 9 из 10, итог 131 786 �
   assert.equal(vm.stepIndex, 1);
   assert.equal(vm.processedCount, 9);
   assert.equal(vm.totalKopecks, 13178600);
-  assert.equal(vm.totalFinal, false);
-  assert.equal(vm.isDemoData, false);
   assert.equal(vm.invoiceAvailable, true);
   assert.equal(vm.invoice.url, 'invoice-demo.pdf');
   assert.equal(vm.invoice.note, order.invoice.note);
@@ -130,40 +133,49 @@ test('состояние matching (дефолт): 9 из 10, итог 131 786 �
   assert.equal(vm.items[9].status, 'pending');
   assert.equal(vm.steps[0].status, 'done');
   assert.equal(vm.steps[1].status, 'current');
+  assert.equal(vm.steps[2].status, 'todo');
 });
 
-test('состояние offer_ready: 10 из 10, демо-позиция 10, итог окончательный, ожидает оплаты', () => {
-  const vm = buildViewModel(order, 'offer_ready');
-  assert.equal(vm.state, 'offer_ready');
-  assert.equal(vm.stepIndex, 2);
-  assert.equal(vm.processedCount, 10);
+test('состояние clarification: те же данные ТЗ (9 из 10, 131 786 ₽), требуется действие покупателя', () => {
+  const vm = buildViewModel(order, 'clarification');
+  assert.equal(vm.state, 'clarification');
+  assert.equal(vm.stepIndex, 1);
+  assert.equal(vm.processedCount, 9);
   assert.equal(vm.totalCount, 10);
-  assert.equal(vm.totalKopecks, 13178600 + DEMO_PENDING_FILL.lineTotalKopecks);
-  assert.equal(vm.totalFinal, true);
-  assert.equal(vm.isDemoData, true);
+  assert.equal(vm.totalKopecks, 13178600);
   assert.equal(vm.invoiceAvailable, true);
-  assert.equal(vm.payment.code, 'awaiting');
-  assert.ok(vm.current.action, 'в offer_ready есть действие покупателя');
-  const tenth = vm.items[9];
-  assert.equal(tenth.status, 'matched');
-  assert.equal(tenth.supplierName, DEMO_PENDING_FILL.supplierName);
-  assert.equal(tenth.unitPriceKopecks * tenth.quantity, tenth.lineTotalKopecks);
+  assert.equal(vm.payment.code, 'unpaid');
+  assert.equal(vm.current.title, 'Нужно ваше подтверждение');
+  assert.match(vm.current.action, /позиции 10/);
+  assert.equal(vm.items[9].status, 'pending');
+  assert.equal(vm.items[9].unitPriceKopecks, null);
+  assert.equal(vm.items[9].lineTotalKopecks, null);
+  assert.equal(vm.steps[0].status, 'done');
+  assert.equal(vm.steps[1].status, 'current');
+  assert.equal(vm.steps[2].status, 'todo');
   // исходный объект заявки не мутирован
   assert.equal(order.items[9].status, 'pending');
   assert.equal(order.items[9].unitPriceKopecks, null);
 });
 
-test('состояние paid: 10 из 10, оплата paid, итог окончательный', () => {
-  const vm = buildViewModel(order, 'paid');
-  assert.equal(vm.state, 'paid');
-  assert.equal(vm.stepIndex, 3);
-  assert.equal(vm.processedCount, 10);
-  assert.equal(vm.totalKopecks, 13178600 + DEMO_PENDING_FILL.lineTotalKopecks);
-  assert.equal(vm.totalFinal, true);
-  assert.equal(vm.payment.code, 'paid');
-  assert.equal(vm.current.action, null);
-  assert.ok(vm.steps.slice(0, 3).every((s) => s.status === 'done'));
-  assert.equal(vm.steps[3].status, 'current');
+test('во всех демо-состояниях нет выдуманных сумм и демо-позиций', () => {
+  for (const { code } of DEMO_STATES) {
+    const vm = buildViewModel(order, code);
+    assert.ok(
+      vm.totalKopecks === 0 || vm.totalKopecks === order.totalKopecks,
+      `${code}: итог ${vm.totalKopecks} не из order.json`,
+    );
+    assert.equal(vm.items.length, 10, `${code}: 10 позиций`);
+    const pending = vm.items.filter((i) => i.status === 'pending');
+    assert.equal(pending.length, code === 'received' ? 10 : 1, `${code}: pending`);
+    for (const item of vm.items) {
+      assert.equal(item.isDemo, undefined, `${code}: позиция ${item.id} помечена isDemo`);
+      if (item.status === 'pending') {
+        assert.equal(item.unitPriceKopecks, null, `${code}: pending без цены`);
+        assert.equal(item.lineTotalKopecks, null, `${code}: pending без суммы`);
+      }
+    }
+  }
 });
 
 test('неизвестное состояние не ломает модель', () => {
@@ -201,35 +213,30 @@ test('итог: подпись, пояснение и подпись кнопк�
   );
   assert.equal(invoiceButtonLabel(matching), 'Скачать предварительный счёт (PDF)');
 
-  const offer = buildViewModel(order, 'offer_ready');
-  assert.equal(totalCaption(offer), 'Итог окончательный');
-  assert.equal(totalNote(offer), 'Итог окончательный по 10 подобранным позициям.');
-  assert.equal(invoiceButtonLabel(offer), 'Скачать счёт (PDF)');
-
-  const paid = buildViewModel(order, 'paid');
-  assert.equal(totalCaption(paid), 'Итог окончательный');
-  assert.equal(invoiceButtonLabel(paid), 'Скачать счёт (PDF)');
+  const clarification = buildViewModel(order, 'clarification');
+  assert.equal(totalCaption(clarification), 'Предварительный итог');
+  assert.equal(
+    totalNote(clarification),
+    'Предварительный итог по 9 оценённым позициям. Изменится после подбора оставшейся позиции.',
+  );
+  assert.equal(invoiceButtonLabel(clarification), 'Скачать предварительный счёт (PDF)');
 
   const received = buildViewModel(order, 'received');
   assert.equal(totalCaption(received), 'Итог не рассчитан');
   assert.match(totalNote(received), /^Подбор ещё не начат/);
 });
 
-test('pending-пояснение: в matching про итог и счёт, в received про начало подбора', () => {
+test('pending-пояснение: matching про итог и счёт, clarification про подтверждение, received про начало', () => {
   assert.equal(
     pendingItemNote('received'),
     'Подбор ещё не начат - предложение появится после подбора позиций.',
   );
   assert.equal(
     pendingItemNote('matching'),
-    'Позиция не включена в итог и счёт. Менеджер подберёт товар и обновит предложение.',
+    'Позиция не включена в итог и счёт. Менеджер подберёт товар и обновит предложение - итоговая сумма изменится после подбора этой позиции.',
   );
-});
-
-test('демо-позиция 10 помечена isDemo только в offer_ready/paid', () => {
-  assert.equal(buildViewModel(order, 'received').items[9].isDemo, undefined);
-  assert.equal(buildViewModel(order, 'matching').items[9].isDemo, undefined);
-  assert.equal(buildViewModel(order, 'offer_ready').items[9].isDemo, true);
-  assert.equal(buildViewModel(order, 'paid').items[9].isDemo, true);
-  assert.equal(buildViewModel(order, 'offer_ready').items[0].isDemo, undefined);
+  assert.equal(
+    pendingItemNote('clarification'),
+    'Позиция не включена в итог и счёт. Нужно ваше подтверждение: можно ли подобрать аналог. После подбора итоговая сумма изменится.',
+  );
 });

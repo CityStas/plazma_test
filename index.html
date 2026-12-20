@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Заявка №853933 — кабинет покупателя Плазма Онлайн</title>
+  <meta name="description" content="Учебный прототип кабинета покупателя: статус обработки заявки, подобранные позиции, итог и счёт.">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ff0719'/%3E%3Ctext x='16' y='23' font-family='Arial,sans-serif' font-size='20' font-weight='700' fill='%23fff' text-anchor='middle'%3E%D0%A0%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/styles.css">
+  <script type="module" src="assets/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">К содержимому</a>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true">Р</span>
+        <span class="brand__text">
+          <span class="brand__name">ПЛАЗМА ОНЛАЙН</span>
+          <span class="brand__sub">кабинет покупателя</span>
+        </span>
+      </div>
+      <div class="demo" id="demo-switcher"></div>
+      <div class="order-meta">
+        <div class="order-id">
+          <span class="order-id__label">Заявка</span>
+          <span class="order-id__value" id="order-number">№ —</span>
+        </div>
+        <span class="status-badge" id="header-status" aria-live="polite"></span>
+      </div>
+      <div class="header-actions" id="header-actions"></div>
+    </div>
+  </header>
+
+  <main id="main" class="container page">
+    <p class="app-error" id="app-error" role="alert" hidden></p>
+
+    <!-- Статус и следующий шаг -->
+    <section class="block" id="status-root" aria-label="Статус заявки"></section>
+
+    <!-- Реквизиты покупателя/плательщика -->
+    <section class="block" id="payer-root" aria-label="Реквизиты плательщика"></section>
+
+    <!-- Прогресс подбора и итог -->
+    <section class="block" id="summary-root" aria-label="Подбор и итог"></section>
+
+    <!-- Товарные позиции -->
+    <section class="block" id="items-root" aria-label="Товарные позиции"></section>
+
+    <!-- Счёт -->
+    <section class="block" id="invoice-root" aria-label="Счёт"></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <span class="site-footer__brand">
+        <span class="site-footer__mark" aria-hidden="true">Р</span>
+        ПЛАЗМА ОНЛАЙН
+      </span>
+      <p>Все реквизиты и документы учебные. Счёт не предназначен для оплаты.</p>
+      <p class="site-footer__meta">Прототип кабинета покупателя · демо-данные</p>
+    </div>
+  </footer>
+
+  <noscript>
+    <p class="noscript">Для работы страницы нужен JavaScript.</p>
+  </noscript>
+</body>
+</html>

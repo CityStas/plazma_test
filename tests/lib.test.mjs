@@ -206,19 +206,13 @@ test('сводка подбора: «Подобрано 9 из 10 позиций
 
 test('итог: подпись, пояснение и подпись кнопки счёта по состояниям', () => {
   const matching = buildViewModel(order, 'matching');
-  assert.equal(totalCaption(matching), 'Предварительный итог');
-  assert.equal(
-    totalNote(matching),
-    'Предварительный итог по 9 оценённым позициям. Изменится после подбора оставшейся позиции.',
-  );
+  assert.equal(totalCaption(matching), 'Предварительный итог по 9 оценённым позициям');
+  assert.equal(totalNote(matching), 'Может измениться после подбора оставшейся позиции.');
   assert.equal(invoiceButtonLabel(matching), 'Скачать предварительный счёт (PDF)');
 
   const clarification = buildViewModel(order, 'clarification');
-  assert.equal(totalCaption(clarification), 'Предварительный итог');
-  assert.equal(
-    totalNote(clarification),
-    'Предварительный итог по 9 оценённым позициям. Изменится после подбора оставшейся позиции.',
-  );
+  assert.equal(totalCaption(clarification), 'Предварительный итог по 9 оценённым позициям');
+  assert.equal(totalNote(clarification), 'Может измениться после подбора оставшейся позиции.');
   assert.equal(invoiceButtonLabel(clarification), 'Скачать предварительный счёт (PDF)');
 
   const received = buildViewModel(order, 'received');
@@ -233,10 +227,10 @@ test('pending-пояснение: matching про итог и счёт, clarific
   );
   assert.equal(
     pendingItemNote('matching'),
-    'Позиция не включена в итог и счёт. Менеджер подберёт товар и обновит предложение - итоговая сумма изменится после подбора этой позиции.',
+    'Позиция не включена в итог и счёт. После подбора позиции менеджером - итоговая сумма изменится.',
   );
   assert.equal(
     pendingItemNote('clarification'),
-    'Позиция не включена в итог и счёт. Нужно ваше подтверждение: можно ли подобрать аналог. После подбора итоговая сумма изменится.',
+    'Позиция не включена в итог и счёт. Нужно ваше подтверждение: можно ли подобрать аналог. После подбора позиции менеджером - итоговая сумма изменится.',
   );
 });

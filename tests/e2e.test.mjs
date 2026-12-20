@@ -404,7 +404,11 @@ test('matching: шапка, реквизиты, сводка 9 из 10, итог
   assert.match(summary.toLowerCase(), /предварительн/);
   assert.ok(!summary.includes('Итог окончательный'), summary);
   assert.equal(clean(await page.locator('#total-value').innerText()), '131 786 ₽');
-  assert.equal(clean(await page.locator('#total-caption').textContent()), 'Предварительный итог');
+  assert.equal(
+    clean(await page.locator('#total-caption').textContent()),
+    'Предварительный итог по 9 оценённым позициям',
+  );
+  assert.ok(summary.includes('Может измениться после подбора оставшейся позиции.'), summary);
 
   // Товарные позиции: desktop-таблица, 9 matched + 1 pending
   assert.equal(
@@ -438,7 +442,7 @@ test('matching: шапка, реквизиты, сводка 9 из 10, итог
   assert.ok(pending.includes('Ожидает подбора'), pending);
   assert.ok(pending.includes('4 шт.'), pending);
   assert.ok(pending.includes('не включена в итог и счёт'), pending);
-  assert.ok(pending.includes('итоговая сумма изменится после подбора этой позиции'), pending);
+  assert.ok(pending.includes('После подбора позиции менеджером - итоговая сумма изменится'), pending);
   assert.ok(!pending.includes('₽'), `в pending-строке не должно быть цены: ${pending}`);
   assert.ok(!pending.includes('0 ₽'));
   assert.ok(!pending.includes('рабочих дн'));

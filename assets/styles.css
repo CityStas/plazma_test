@@ -151,34 +151,16 @@ button {
   flex-shrink: 0;
 }
 
-.brand__mark {
-  width: 40px;
+.brand__logo {
+  display: block;
   height: 40px;
-  border-radius: 8px;
-  background: var(--red);
-  color: #fff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.brand__text {
-  display: grid;
-  line-height: 1.2;
-}
-
-.brand__name {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--ink);
+  width: auto;
 }
 
 .brand__sub {
   font-size: 12px;
   color: var(--ink-muted);
+  white-space: nowrap;
 }
 
 .order-id {
@@ -1091,17 +1073,10 @@ button {
   color: var(--ink);
 }
 
-.site-footer__mark {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  background: var(--red-strong);
-  color: #fff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  font-weight: 700;
+.site-footer__logo {
+  display: block;
+  height: 28px;
+  width: auto;
 }
 
 .site-footer__meta {
@@ -1244,6 +1219,15 @@ button {
 
   .site-header__inner {
     row-gap: 12px;
+  }
+
+  .brand {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .brand__logo {
+    height: 34px;
   }
 
   .status-card__title {

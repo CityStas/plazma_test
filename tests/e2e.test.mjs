@@ -408,7 +408,7 @@ test('matching: шапка, реквизиты, сводка 9 из 10, итог
     clean(await page.locator('#total-caption').textContent()),
     'Предварительный итог по 9 оценённым позициям',
   );
-  assert.ok(summary.includes('Может измениться после подбора оставшейся позиции.'), summary);
+  assert.ok(summary.includes('Сумма изменится после подбора оставшейся позиции.'), summary);
 
   // Товарные позиции: desktop-таблица, 9 matched + 1 pending
   assert.equal(
@@ -537,8 +537,8 @@ test('clarification: те же 9 из 10 и 131 786 ₽, плашка дейст
   assert.equal(await page.locator('.item-row--pending').count(), 1);
   const pending = clean(await page.locator('.item-row--pending').innerText());
   assert.ok(pending.includes('Ожидает подбора'), pending);
-  assert.ok(pending.includes('можно ли подобрать аналог'), pending);
-  assert.ok(pending.includes('итоговая сумма изменится'), pending);
+  assert.ok(pending.includes('Нужно ваше подтверждение: можно ли подобрать аналог.'), pending);
+  assert.ok(pending.includes('После подбора позиции менеджером - итоговая сумма изменится'), pending);
   assert.ok(!pending.includes('₽'), pending);
 
   // Счёт тот же предварительный, без демо-пометок

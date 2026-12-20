@@ -207,12 +207,12 @@ test('сводка подбора: «Подобрано 9 из 10 позиций
 test('итог: подпись, пояснение и подпись кнопки счёта по состояниям', () => {
   const matching = buildViewModel(order, 'matching');
   assert.equal(totalCaption(matching), 'Предварительный итог по 9 оценённым позициям');
-  assert.equal(totalNote(matching), 'Может измениться после подбора оставшейся позиции.');
+  assert.equal(totalNote(matching), 'Сумма изменится после подбора оставшейся позиции.');
   assert.equal(invoiceButtonLabel(matching), 'Скачать предварительный счёт (PDF)');
 
   const clarification = buildViewModel(order, 'clarification');
   assert.equal(totalCaption(clarification), 'Предварительный итог по 9 оценённым позициям');
-  assert.equal(totalNote(clarification), 'Может измениться после подбора оставшейся позиции.');
+  assert.equal(totalNote(clarification), 'Сумма изменится после подбора оставшейся позиции.');
   assert.equal(invoiceButtonLabel(clarification), 'Скачать предварительный счёт (PDF)');
 
   const received = buildViewModel(order, 'received');
